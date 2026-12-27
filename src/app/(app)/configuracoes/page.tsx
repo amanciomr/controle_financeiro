@@ -114,6 +114,27 @@ export default async function SettingsPage() {
         </div>
         <NewAccount members={members} today={ctx.today} />
       </Card>
+
+      <Card>
+        <SectionTitle>Seus dados</SectionTitle>
+        <p className="mb-3 text-xs text-muted">
+          Baixe tudo em planilha (CSV), para backup ou para usar no Excel e no Google Planilhas.
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          {(
+            [
+              ["lancamentos", "🧾 Lançamentos"],
+              ["recorrentes", "🔁 Recorrentes"],
+              ["categorias", "🏷️ Categorias"],
+              ["contas", "🏦 Contas e cartões"],
+            ] as const
+          ).map(([tipo, label]) => (
+            <a key={tipo} href={`/exportar/${tipo}`} download className="btn-ghost py-2 text-xs">
+              {label}
+            </a>
+          ))}
+        </div>
+      </Card>
     </div>
   );
 }

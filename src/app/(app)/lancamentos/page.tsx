@@ -175,12 +175,17 @@ export default async function TransactionsPage(props: PageProps<"/lancamentos">)
         <span className="text-muted">
           {formatDateBR(from)} – {formatDateBR(to)}
         </span>
-        <Link
-          href={`/lancamentos?de=${monthStart(prev)}&ate=${monthEnd(prev)}`}
-          className="text-accent"
-        >
-          ‹ mês anterior
-        </Link>
+        <span className="flex gap-4">
+          <a href={`/exportar/lancamentos?de=${from}&ate=${to}`} download className="text-accent">
+            ⬇ CSV
+          </a>
+          <Link
+            href={`/lancamentos?de=${monthStart(prev)}&ate=${monthEnd(prev)}`}
+            className="text-accent"
+          >
+            ‹ mês anterior
+          </Link>
+        </span>
       </div>
 
       <Card className="grid grid-cols-2 gap-2 text-sm">
