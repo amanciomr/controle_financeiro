@@ -150,11 +150,7 @@ export default async function TodayPage() {
           <SectionTitle action={<BudgetsLink label="orçamentos" />}>
             Atenção aos orçamentos
           </SectionTitle>
-          <CategoryBudgetList
-            statuses={budgetAlerts}
-            categories={categories}
-            showProjection
-          />
+          <CategoryBudgetList statuses={budgetAlerts} categories={categories} showProjection />
         </Card>
       )}
 

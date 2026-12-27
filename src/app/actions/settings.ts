@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { type ActionResult, dbError, fail, ok, validationError } from "@/lib/action";
 import { getAppContext, getUser } from "@/lib/data/context";
+import { isYearMonth } from "@/lib/domain/dates";
 import { id, isoDate } from "@/lib/schemas";
 
 const name = (label: string, max: number) =>
@@ -172,6 +173,54 @@ export async function deleteAccount(accountId: string): Promise<ActionResult> {
   if (!id.safeParse(accountId).success) return fail("Conta inválida.");
   const ctx = await getAppContext();
   const { error } = await ctx.supabase.from("accounts").delete().eq("id", accountId);
+  if (error) return dbError(error);
+  revalidatePath("/", "layout");
+  return ok();
+}
+
+// ---------------------------------------------------------------- meta do mês
+
+const monthGoalInput = z.object({
+  month: z.string().refine(isYearMonth, "Mês inválido."),
+  savingsGoalMode: z.enum(["amount", "percent"]),
+  /** centavos (amount) ou pontos-base (percent) */
+  savingsGoalValue: z.int().min(0, "A meta não pode ser negativa."),
+});
+
+/** Define uma meta de poupança só para um mês (ex.: dezembro com 13º). */
+export async function setMonthlySavingsGoal(
+  raw: z.input<typeof monthGoalInput>,
+): Promise<ActionResult> {
+  const parsed = monthGoalInput.safeParse(raw);
+  if (!parsed.success) return validationError(parsed.error);
+  const { month, savingsGoalMode, savingsGoalValue } = parsed.data;
+  if (savingsGoalMode === "percent" && savingsGoalValue > 10000) {
+    return fail("O percentual deve ficar entre 0% e 100%.");
+  }
+  const ctx = await getAppContext();
+  const { error } = await ctx.supabase.from("monthly_savings_goals").upsert({
+    household_id: ctx.household.id,
+    month: `${month}-01`,
+    savings_goal_mode: savingsGoalMode,
+    savings_goal_value: savingsGoalValue,
+  });
+  if (error?.code === "PGRST205" || error?.code === "42P01") {
+    return fail("Falta atualizar o banco: rode o SQL da meta por mês no Supabase (veja o README).");
+  }
+  if (error) return dbError(error);
+  revalidatePath("/", "layout");
+  return ok();
+}
+
+/** Volta o mês para a meta padrão da casa. */
+export async function clearMonthlySavingsGoal(month: string): Promise<ActionResult> {
+  if (!isYearMonth(month)) return fail("Mês inválido.");
+  const ctx = await getAppContext();
+  const { error } = await ctx.supabase
+    .from("monthly_savings_goals")
+    .delete()
+    .eq("household_id", ctx.household.id)
+    .eq("month", `${month}-01`);
   if (error) return dbError(error);
   revalidatePath("/", "layout");
   return ok();

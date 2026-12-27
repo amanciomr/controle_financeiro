@@ -5,6 +5,7 @@ import {
   dailyVariableAverage,
   expenseBucket,
   monthContext,
+  type SavingsGoal,
   type MonthSummary,
   summarizeMonth,
 } from "@/lib/domain/budget";
@@ -135,6 +136,41 @@ export interface MonthData {
   entries: BudgetEntry[];
   summary: MonthSummary;
   forecast: Forecast;
+  /** Regra da meta de poupança deste mês e de onde ela veio. */
+  savingsGoal: MonthSavingsGoal;
+}
+
+export interface MonthSavingsGoal {
+  rule: SavingsGoal;
+  /** "month" = meta definida só para este mês; "household" = meta padrão da casa. */
+  source: "month" | "household";
+}
+
+/**
+ * Meta de poupança que vale no mês: a definida para ele, se houver; senão a
+ * padrão da casa. Se a tabela ainda não existir no banco (migração não
+ * aplicada), cai na meta padrão em vez de quebrar a tela.
+ */
+export async function loadSavingsGoal(
+  ctx: AppContext,
+  month: YearMonth,
+): Promise<MonthSavingsGoal> {
+  const { data, error } = await ctx.supabase
+    .from("monthly_savings_goals")
+    .select("savings_goal_mode, savings_goal_value")
+    .eq("household_id", ctx.household.id)
+    .eq("month", monthStart(month))
+    .maybeSingle();
+  if (error) {
+    // PGRST205/42P01: tabela ainda não criada neste banco.
+    if (error.code !== "PGRST205" && error.code !== "42P01") console.error(error);
+    return { rule: ctx.savingsGoal, source: "household" };
+  }
+  if (!data) return { rule: ctx.savingsGoal, source: "household" };
+  return {
+    rule: { mode: data.savings_goal_mode, value: data.savings_goal_value },
+    source: "month",
+  };
 }
 
 /** Lançamentos do mês + resumo + forecast. */
@@ -153,7 +189,7 @@ export async function loadMonth(
   const prev = addMonths(month, -1);
   const categories = categoryMap(ctx);
 
-  const [transactions, previous] = await Promise.all([
+  const [transactions, previous, monthGoal] = await Promise.all([
     fetchAll<Transaction>((from, to) =>
       ctx.supabase
         .from("transactions")
@@ -177,11 +213,12 @@ export async function loadMonth(
         .lte("date", monthEnd(prev))
         .range(from, to),
     ),
+    loadSavingsGoal(ctx, month),
   ]);
 
   const mine = transactions.filter((t) => matchesPerson(t.person_user_id, person));
   const entries = mine.map((t) => toBudgetEntry(t, categories));
-  let savingsGoal = ctx.savingsGoal;
+  let savingsGoal = monthGoal.rule;
   if (person && savingsGoal.mode === "amount") {
     const income = (list: Transaction[]) =>
       list
@@ -201,7 +238,7 @@ export async function loadMonth(
     summary,
     previousEntries.length > 0 ? dailyVariableAverage(previousEntries, prev) : null,
   );
-  return { month, transactions: mine, entries, summary, forecast };
+  return { month, transactions: mine, entries, summary, forecast, savingsGoal: monthGoal };
 }
 
 /** Tabela diária, incluindo o saldo projetado das contas. */

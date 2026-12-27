@@ -10,7 +10,9 @@ import {
   updateMyName,
 } from "@/app/actions/settings";
 import { MoneyInput } from "@/components/money-input";
+import { SavingsGoalInput } from "@/components/savings-goal-input";
 import { cx } from "@/components/ui";
+import { draftFromGoal, goalFromDraft } from "@/lib/domain/savings-goal";
 import { ACCOUNT_KINDS } from "@/lib/labels";
 
 function useAction() {
@@ -37,15 +39,8 @@ export function HouseholdForm(props: {
   savingsGoalValue: number;
 }) {
   const [name, setName] = useState(props.name);
-  const [mode, setMode] = useState(props.savingsGoalMode);
-  const [amount, setAmount] = useState(
-    props.savingsGoalMode === "amount" ? props.savingsGoalValue : 0,
-  );
-  // percentual com até 2 casas, guardado em pontos-base (1000 = 10%)
-  const [percent, setPercent] = useState(
-    props.savingsGoalMode === "percent"
-      ? String(props.savingsGoalValue / 100).replace(".", ",")
-      : "10",
+  const [goal, setGoal] = useState(() =>
+    draftFromGoal({ mode: props.savingsGoalMode, value: props.savingsGoalValue }),
   );
   const { pending, run, feedback } = useAction();
 
@@ -54,14 +49,8 @@ export function HouseholdForm(props: {
       className="space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
-        const bp = Math.round(Number(percent.replace(",", ".")) * 100);
-        run(() =>
-          updateHousehold({
-            name,
-            savingsGoalMode: mode,
-            savingsGoalValue: mode === "amount" ? amount : Number.isFinite(bp) ? bp : -1,
-          }),
-        );
+        const g = goalFromDraft(goal);
+        run(() => updateHousehold({ name, savingsGoalMode: g.mode, savingsGoalValue: g.value }));
       }}
     >
       <div>
@@ -76,42 +65,12 @@ export function HouseholdForm(props: {
         />
       </div>
       <div>
-        <div className="label">Meta de poupança mensal</div>
-        <div className="mb-2 grid grid-cols-2 gap-1 rounded-xl bg-card-2 p-1">
-          {(
-            [
-              ["percent", "% da receita"],
-              ["amount", "Valor fixo"],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={mode === value}
-              onClick={() => setMode(value)}
-              className={cx(
-                "rounded-lg py-2 text-sm font-semibold",
-                mode === value ? "bg-card text-fg shadow-sm" : "text-muted",
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        {mode === "amount" ? (
-          <MoneyInput value={amount} onChange={setAmount} aria-label="Valor da meta" />
-        ) : (
-          <div className="flex items-center gap-2">
-            <input
-              className="field w-28 text-right"
-              inputMode="decimal"
-              value={percent}
-              onChange={(e) => setPercent(e.target.value.replace(/[^\d,]/g, ""))}
-              aria-label="Percentual da meta"
-            />
-            <span className="text-muted">% da receita prevista do mês</span>
-          </div>
-        )}
+        <div className="label">Meta de poupança mensal (padrão)</div>
+        <SavingsGoalInput value={goal} onChange={setGoal} />
+        <p className="mt-1 text-xs text-muted">
+          Vale para todos os meses. Para um mês diferente (ex.: dezembro com 13º), altere na tela
+          Mês.
+        </p>
       </div>
       {feedback}
       <button className="btn-primary w-full" disabled={pending}>

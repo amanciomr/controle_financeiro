@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ForecastCard } from "@/components/forecast-card";
 import { MonthCharts } from "@/components/month-charts";
+import { MonthSavingsGoal } from "@/components/month-savings-goal";
 import { PersonFilter } from "@/components/person-filter";
 import { BudgetsLink, CategoryBudgetList } from "@/components/category-budget-list";
 import { Card, cx, Money, SectionTitle } from "@/components/ui";
@@ -148,12 +149,14 @@ export default async function MonthPage(props: PageProps<"/mes/[mes]">) {
               </dd>
             </div>
           )}
-          <div className="flex justify-between">
-            <dt>Meta de poupança</dt>
-            <dd>
-              <Money cents={-summary.savingsGoal} />
-            </dd>
-          </div>
+          <MonthSavingsGoal
+            month={mes}
+            monthName={formatMonthBR(mes).split(" de ")[0]}
+            amount={summary.savingsGoal}
+            rule={data.savingsGoal.rule}
+            source={data.savingsGoal.source}
+            householdRule={ctx.savingsGoal}
+          />
           <div className="flex justify-between border-t border-line pt-1.5 font-semibold">
             <dt>Disponível para variáveis</dt>
             <dd>
