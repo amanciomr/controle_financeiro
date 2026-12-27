@@ -31,3 +31,57 @@ export function toCsv<T>(rows: T[], columns: CsvColumn<T>[]): string {
   ];
   return BOM + lines.join("\r\n") + "\r\n";
 }
+
+/** Separador mais provável, olhando a primeira linha (fora de aspas). */
+export function detectDelimiter(text: string): ";" | "," | "\t" {
+  const firstLine = text.replace(/^\uFEFF/, "").split(/\r?\n/, 1)[0] ?? "";
+  let inQuotes = false;
+  const counts = { ";": 0, ",": 0, "\t": 0 };
+  for (const ch of firstLine) {
+    if (ch === '"') inQuotes = !inQuotes;
+    else if (!inQuotes && ch in counts) counts[ch as keyof typeof counts]++;
+  }
+  if (counts["\t"] > counts[";"] && counts["\t"] > counts[","]) return "\t";
+  return counts[","] > counts[";"] ? "," : ";";
+}
+
+/**
+ * Lê CSV (RFC 4180 com separador configurável): aspas, aspas duplicadas,
+ * quebras de linha dentro de aspas, BOM e CRLF. Linhas totalmente vazias
+ * são descartadas.
+ */
+export function parseCsv(text: string, delimiter = detectDelimiter(text)): string[][] {
+  const src = text.replace(/^\uFEFF/, "");
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let inQuotes = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (src[i + 1] === '"') {
+          cell += '"';
+          i++;
+        } else inQuotes = false;
+      } else cell += ch;
+      continue;
+    }
+    if (ch === '"' && cell === "") inQuotes = true;
+    else if (ch === delimiter) {
+      row.push(cell);
+      cell = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && src[i + 1] === "\n") i++;
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else cell += ch;
+  }
+  if (cell !== "" || row.length > 0) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows.filter((r) => r.some((c) => c.trim() !== ""));
+}

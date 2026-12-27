@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { csvCell, toCsv } from "./csv";
+import { csvCell, detectDelimiter, parseCsv, toCsv } from "./csv";
 
 describe("csvCell", () => {
   it("deixa valores simples como estão", () => {
@@ -49,5 +49,46 @@ describe("toCsv", () => {
 
   it("só cabeçalho quando não há linhas", () => {
     expect(toCsv([], [{ header: "a", value: () => "" }])).toBe("\uFEFFa\r\n");
+  });
+});
+
+describe("detectDelimiter", () => {
+  it("reconhece ; , e tab", () => {
+    expect(detectDelimiter("data;descrição;valor\n")).toBe(";");
+    expect(detectDelimiter("date,description,amount\n")).toBe(",");
+    expect(detectDelimiter("a\tb\tc\n")).toBe("\t");
+    expect(detectDelimiter('"a,b";c;d')).toBe(";");
+  });
+});
+
+describe("parseCsv", () => {
+  it("lê aspas, aspas duplicadas, quebra de linha dentro de aspas, BOM e CRLF", () => {
+    const text =
+      '\uFEFFdata;descrição;valor\r\n19/10/2026;"Café; pão";12,50\r\n20/10/2026;"Loja ""Boa""\nfilial";1.000,00\r\n';
+    expect(parseCsv(text)).toEqual([
+      ["data", "descrição", "valor"],
+      ["19/10/2026", "Café; pão", "12,50"],
+      ["20/10/2026", 'Loja "Boa"\nfilial', "1.000,00"],
+    ]);
+  });
+
+  it("descarta linhas vazias e aceita última linha sem quebra", () => {
+    expect(parseCsv("a,b\n\n1,2\n,\n3,4", ",")).toEqual([
+      ["a", "b"],
+      ["1", "2"],
+      ["3", "4"],
+    ]);
+  });
+
+  it("ida e volta com toCsv", () => {
+    const rows = [{ a: 'x;"y"', b: "linha\nnova" }];
+    const csv = toCsv(rows, [
+      { header: "a", value: (r) => r.a },
+      { header: "b", value: (r) => r.b },
+    ]);
+    expect(parseCsv(csv)).toEqual([
+      ["a", "b"],
+      ['x;"y"', "linha\nnova"],
+    ]);
   });
 });
