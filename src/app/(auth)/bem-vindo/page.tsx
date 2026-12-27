@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/data/context";
+import { parseBetaCodes } from "@/lib/domain/beta";
 import { AcceptInviteForm, CreateHouseholdForm } from "./forms";
 
 export const metadata: Metadata = { title: "Bem-vindo" };
@@ -37,7 +38,9 @@ export default async function WelcomePage() {
           ))}
         </div>
       ) : (
-        <CreateHouseholdForm />
+        <CreateHouseholdForm
+          requiresCode={parseBetaCodes(process.env.BETA_INVITE_CODES).length > 0}
+        />
       )}
     </main>
   );

@@ -12,6 +12,8 @@ import {
 import { MoneyInput } from "@/components/money-input";
 import { SavingsGoalInput } from "@/components/savings-goal-input";
 import { cx } from "@/components/ui";
+import { APP_NAME } from "@/lib/brand";
+import { BRAZIL_TIMEZONES } from "@/lib/domain/dates";
 import { draftFromGoal, goalFromDraft } from "@/lib/domain/savings-goal";
 import { ACCOUNT_KINDS } from "@/lib/labels";
 
@@ -35,10 +37,12 @@ function useAction() {
 
 export function HouseholdForm(props: {
   name: string;
+  timezone: string;
   savingsGoalMode: "amount" | "percent";
   savingsGoalValue: number;
 }) {
   const [name, setName] = useState(props.name);
+  const [timezone, setTimezone] = useState(props.timezone);
   const [goal, setGoal] = useState(() =>
     draftFromGoal({ mode: props.savingsGoalMode, value: props.savingsGoalValue }),
   );
@@ -50,7 +54,9 @@ export function HouseholdForm(props: {
       onSubmit={(e) => {
         e.preventDefault();
         const g = goalFromDraft(goal);
-        run(() => updateHousehold({ name, savingsGoalMode: g.mode, savingsGoalValue: g.value }));
+        run(() =>
+          updateHousehold({ name, timezone, savingsGoalMode: g.mode, savingsGoalValue: g.value }),
+        );
       }}
     >
       <div>
@@ -63,6 +69,24 @@ export function HouseholdForm(props: {
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
+      </div>
+      <div>
+        <label className="label" htmlFor="h-tz">
+          Fuso horário
+        </label>
+        <select
+          id="h-tz"
+          className="field"
+          value={timezone}
+          onChange={(e) => setTimezone(e.target.value)}
+        >
+          {BRAZIL_TIMEZONES.map((t) => (
+            <option key={t.value} value={t.value}>
+              {t.label}
+            </option>
+          ))}
+        </select>
+        <p className="mt-1 text-xs text-muted">Define quando o dia vira para a meta diária.</p>
       </div>
       <div>
         <div className="label">Meta de poupança mensal (padrão)</div>
@@ -175,7 +199,7 @@ function ShareInvite({ token, householdName }: { token: string; householdName: s
     () => "",
   );
   const url = `${origin}/convite/${token}`;
-  const text = `Entre na nossa casa "${householdName}" no Finanças Amâncio: ${url}`;
+  const text = `Entre na nossa casa "${householdName}" no ${APP_NAME}: ${url}`;
   return (
     <div className="flex gap-2">
       <button
@@ -255,7 +279,7 @@ export function InviteForm({ householdName }: { householdName: string }) {
         />
         <input
           className="field"
-          placeholder="Nome (Ana)"
+          placeholder="Nome"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
@@ -339,7 +363,7 @@ export function AccountForm({
     >
       <input
         className="field"
-        placeholder="Nome (ex.: Nubank Rafael)"
+        placeholder="Nome (ex.: Nubank, Conta do Itaú)"
         value={v.name}
         onChange={(e) => set("name", e.target.value)}
         required

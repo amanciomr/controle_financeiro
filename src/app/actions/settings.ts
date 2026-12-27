@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { type ActionResult, dbError, fail, ok, validationError } from "@/lib/action";
 import { getAppContext, getUser } from "@/lib/data/context";
-import { isYearMonth } from "@/lib/domain/dates";
+import { isValidBetaCode, parseBetaCodes } from "@/lib/domain/beta";
+import { BRAZIL_TIMEZONES, isYearMonth } from "@/lib/domain/dates";
 import { id, isoDate } from "@/lib/schemas";
 
 const name = (label: string, max: number) =>
@@ -13,20 +14,41 @@ const name = (label: string, max: number) =>
 
 // ---------------------------------------------------------------- onboarding
 
+const timezone = z
+  .string()
+  .refine((tz) => BRAZIL_TIMEZONES.some((t) => t.value === tz), "Fuso horário inválido.");
+
 export async function createHousehold(raw: {
   name: string;
   displayName: string;
+  timezone?: string;
+  betaCode?: string;
 }): Promise<ActionResult> {
   const parsed = z
-    .object({ name: name("o nome da casa", 80), displayName: name("seu nome", 40) })
+    .object({
+      name: name("o nome da casa", 80),
+      displayName: name("seu nome", 40),
+      timezone: timezone.optional(),
+      betaCode: z.string().max(60).optional(),
+    })
     .safeParse(raw);
   if (!parsed.success) return validationError(parsed.error);
+  // Beta fechado: só cria casa nova quem tem o código (convidados não passam por aqui).
+  if (!isValidBetaCode(parseBetaCodes(process.env.BETA_INVITE_CODES), parsed.data.betaCode)) {
+    return fail("Código de convite inválido. Peça o código para quem te chamou para o app.");
+  }
   const { supabase } = await getUser();
-  const { error } = await supabase.rpc("create_household", {
+  const { data: householdId, error } = await supabase.rpc("create_household", {
     p_name: parsed.data.name,
     p_display_name: parsed.data.displayName,
   });
   if (error) return dbError(error);
+  if (parsed.data.timezone) {
+    await supabase
+      .from("households")
+      .update({ timezone: parsed.data.timezone })
+      .eq("id", householdId);
+  }
   redirect("/");
 }
 
@@ -57,6 +79,7 @@ export async function signOut() {
 
 const householdInput = z.object({
   name: name("o nome da casa", 80),
+  timezone,
   savingsGoalMode: z.enum(["amount", "percent"]),
   /** centavos (amount) ou pontos-base (percent) */
   savingsGoalValue: z.int().min(0, "A meta não pode ser negativa."),
@@ -73,6 +96,7 @@ export async function updateHousehold(raw: z.input<typeof householdInput>): Prom
     .from("households")
     .update({
       name: parsed.data.name,
+      timezone: parsed.data.timezone,
       savings_goal_mode: parsed.data.savingsGoalMode,
       savings_goal_value: parsed.data.savingsGoalValue,
     })

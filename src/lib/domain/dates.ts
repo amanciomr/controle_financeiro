@@ -198,3 +198,26 @@ export function parseDateBR(input: string): ISODate | null {
   const date = makeDate(Number(m[3]), Number(m[2]), Number(m[1]));
   return isISODate(date) ? date : null;
 }
+
+/** Fusos do Brasil oferecidos nas configurações da casa. */
+export const BRAZIL_TIMEZONES: { value: string; label: string }[] = [
+  { value: "America/Sao_Paulo", label: "Brasília (SP, RJ, MG, Sul, GO, DF)" },
+  { value: "America/Bahia", label: "Bahia" },
+  { value: "America/Recife", label: "Pernambuco, Paraíba, RN, Alagoas, Sergipe" },
+  { value: "America/Fortaleza", label: "Ceará, Piauí, Maranhão" },
+  { value: "America/Belem", label: "Pará, Amapá, Tocantins" },
+  { value: "America/Noronha", label: "Fernando de Noronha (−2h)" },
+  { value: "America/Cuiaba", label: "Mato Grosso (−1h)" },
+  { value: "America/Campo_Grande", label: "Mato Grosso do Sul (−1h)" },
+  { value: "America/Manaus", label: "Amazonas (−1h)" },
+  { value: "America/Porto_Velho", label: "Rondônia (−1h)" },
+  { value: "America/Boa_Vista", label: "Roraima (−1h)" },
+  { value: "America/Rio_Branco", label: "Acre (−2h)" },
+];
+
+/** "28/12/2026 14:05" no fuso informado. */
+export function formatDateTimeBR(iso: string, timeZone: string = DEFAULT_TIMEZONE): string {
+  return new Intl.DateTimeFormat("pt-BR", { timeZone, dateStyle: "short", timeStyle: "short" })
+    .format(new Date(iso))
+    .replace(",", "");
+}

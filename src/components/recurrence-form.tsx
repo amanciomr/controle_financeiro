@@ -136,9 +136,7 @@ export function RecurrenceForm({
           className="field"
           value={v.description}
           onChange={(e) => set("description", e.target.value)}
-          placeholder={
-            v.type === "expense" ? "Aluguel, internet, financiamento…" : "Salário Rafael"
-          }
+          placeholder={v.type === "expense" ? "Aluguel, internet, financiamento…" : "Salário"}
           maxLength={120}
           required
         />

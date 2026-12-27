@@ -48,7 +48,7 @@ export function CardForm({
         <input
           id="card-name"
           className="field"
-          placeholder="Nubank Rafael"
+          placeholder="Ex.: Nubank, Itaú Visa"
           value={v.name}
           onChange={(e) => set("name", e.target.value)}
           maxLength={60}

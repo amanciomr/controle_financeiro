@@ -3,7 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/env";
 
 /** Rotas acessíveis sem login. */
-const PUBLIC_PATHS = ["/entrar", "/auth/"];
+const PUBLIC_PATHS = ["/entrar", "/auth/", "/privacidade", "/termos"];
 
 /**
  * Renova a sessão do Supabase a cada requisição (cookies) e manda para o

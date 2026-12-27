@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
+import { APP_NAME, APP_SHORT_NAME } from "@/lib/brand";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Finanças Amâncio",
-    short_name: "Finanças",
+    name: APP_NAME,
+    short_name: APP_SHORT_NAME,
     description: "Quanto dá para gastar hoje e onde o mês vai fechar.",
     lang: "pt-BR",
     start_url: "/",

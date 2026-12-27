@@ -2,10 +2,23 @@
 
 import { useState, useTransition } from "react";
 import { acceptInvite, createHousehold } from "@/app/actions/settings";
+import { BRAZIL_TIMEZONES } from "@/lib/domain/dates";
 
-export function CreateHouseholdForm() {
-  const [name, setName] = useState("Casa Amâncio");
+/** Fuso do navegador, se for um dos fusos do Brasil; senão, Brasília. */
+function browserTimezone() {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return BRAZIL_TIMEZONES.some((t) => t.value === tz) ? tz : "America/Sao_Paulo";
+  } catch {
+    return "America/Sao_Paulo";
+  }
+}
+
+export function CreateHouseholdForm({ requiresCode }: { requiresCode: boolean }) {
+  const [name, setName] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [timezone, setTimezone] = useState(browserTimezone);
+  const [betaCode, setBetaCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -15,7 +28,7 @@ export function CreateHouseholdForm() {
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
-          const res = await createHousehold({ name, displayName });
+          const res = await createHousehold({ name, displayName, timezone, betaCode });
           if (res && !res.ok) setError(res.error);
         });
       }}
@@ -32,7 +45,7 @@ export function CreateHouseholdForm() {
           className="field"
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
-          placeholder="Rafael"
+          placeholder="Como quer ser chamado(a)"
           autoFocus
           required
         />
@@ -46,9 +59,47 @@ export function CreateHouseholdForm() {
           className="field"
           value={name}
           onChange={(e) => setName(e.target.value)}
+          placeholder="Ex.: Casa da Família Silva"
           required
         />
       </div>
+      <div>
+        <label className="label" htmlFor="tz">
+          Fuso horário
+        </label>
+        <select
+          id="tz"
+          className="field"
+          value={timezone}
+          onChange={(e) => setTimezone(e.target.value)}
+        >
+          {BRAZIL_TIMEZONES.map((t) => (
+            <option key={t.value} value={t.value}>
+              {t.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      {requiresCode && (
+        <div>
+          <label className="label" htmlFor="beta">
+            Código de convite
+          </label>
+          <input
+            id="beta"
+            className="field uppercase"
+            value={betaCode}
+            onChange={(e) => setBetaCode(e.target.value)}
+            autoCapitalize="characters"
+            autoComplete="off"
+            required
+          />
+          <p className="mt-1 text-xs text-muted">
+            O app está em teste fechado. Foi convidado(a) para a casa de alguém? Peça o link do
+            convite em vez do código.
+          </p>
+        </div>
+      )}
       {error && <p className="text-sm text-neg">{error}</p>}
       <button className="btn-primary w-full" disabled={pending}>
         {pending ? "Criando…" : "Criar casa"}

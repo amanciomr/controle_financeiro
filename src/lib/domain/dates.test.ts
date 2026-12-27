@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  BRAZIL_TIMEZONES,
+  formatDateTimeBR,
   addMonths,
   addMonthsToDate,
   clampedDate,
@@ -118,5 +120,26 @@ describe("validação e formatação", () => {
   it("formata em pt-BR", () => {
     expect(formatDateBR("2026-10-05")).toBe("05/10/2026");
     expect(formatMonthBR("2026-03")).toBe("março de 2026");
+  });
+});
+
+describe("fusos e data/hora", () => {
+  it("todos os fusos do Brasil são válidos para o Intl", () => {
+    for (const tz of BRAZIL_TIMEZONES) {
+      expect(() => todayIn(tz.value, new Date("2026-12-28T12:00:00Z"))).not.toThrow();
+    }
+  });
+
+  it("o dia muda conforme o fuso", () => {
+    // 02:30 UTC = 21:30 no Acre e 23:30 em Brasília (dia 27); 00:30 em Noronha (dia 28).
+    const now = new Date("2026-12-28T02:30:00Z");
+    expect(todayIn("America/Rio_Branco", now)).toBe("2026-12-27");
+    expect(todayIn("America/Sao_Paulo", now)).toBe("2026-12-27");
+    expect(todayIn("America/Noronha", now)).toBe("2026-12-28");
+  });
+
+  it("formata data e hora no fuso da casa", () => {
+    expect(formatDateTimeBR("2026-12-28T15:05:00Z", "America/Sao_Paulo")).toBe("28/12/2026 12:05");
+    expect(formatDateTimeBR("2026-12-28T15:05:00Z", "America/Manaus")).toBe("28/12/2026 11:05");
   });
 });

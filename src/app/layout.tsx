@@ -2,16 +2,17 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
 import { ServiceWorker } from "@/components/service-worker";
+import { APP_NAME, APP_SHORT_NAME } from "@/lib/brand";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "Finanças Amâncio", template: "%s · Finanças Amâncio" },
+  title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: "Controle financeiro da casa: quanto dá para gastar hoje e onde o mês vai fechar.",
-  applicationName: "Finanças Amâncio",
-  appleWebApp: { capable: true, title: "Finanças", statusBarStyle: "default" },
+  applicationName: APP_NAME,
+  appleWebApp: { capable: true, title: APP_SHORT_NAME, statusBarStyle: "default" },
   formatDetection: { telephone: false },
   icons: {
     icon: [

@@ -35,6 +35,7 @@ export default async function SettingsPage() {
         <SectionTitle>Casa</SectionTitle>
         <HouseholdForm
           name={ctx.household.name}
+          timezone={ctx.household.timezone}
           savingsGoalMode={ctx.household.savings_goal_mode}
           savingsGoalValue={ctx.household.savings_goal_value}
         />

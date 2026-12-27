@@ -1,17 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui";
+import { formatDateTimeBR } from "@/lib/domain/dates";
 import { getAppContext, memberName } from "@/lib/data/context";
 import { getFormOptions } from "@/lib/data/form-options";
 import { EditTransaction } from "./edit-transaction";
 
 export const metadata: Metadata = { title: "Editar lançamento" };
-
-const when = new Intl.DateTimeFormat("pt-BR", {
-  timeZone: "America/Bahia",
-  dateStyle: "short",
-  timeStyle: "short",
-});
 
 export default async function EditTransactionPage(props: PageProps<"/lancamentos/[id]">) {
   const { id } = await props.params;
@@ -27,10 +22,10 @@ export default async function EditTransactionPage(props: PageProps<"/lancamentos
     ? await ctx.supabase.from("card_purchases").select("*").eq("id", tx.purchase_id).maybeSingle()
     : { data: null };
   const audit = purchase ?? tx;
-  const created = `Criado por ${memberName(ctx, audit.created_by)} em ${when.format(new Date(audit.created_at))}`;
+  const created = `Criado por ${memberName(ctx, audit.created_by)} em ${formatDateTimeBR(audit.created_at, ctx.household.timezone)}`;
   const edited =
     audit.updated_at !== audit.created_at
-      ? `editado por ${memberName(ctx, audit.updated_by)} em ${when.format(new Date(audit.updated_at))}`
+      ? `editado por ${memberName(ctx, audit.updated_by)} em ${formatDateTimeBR(audit.updated_at, ctx.household.timezone)}`
       : null;
   const lastCard = options.cards.find((c) => c.id === ctx.me.last_account_id)?.id;
 

@@ -168,6 +168,35 @@ supabase/
   templates/          e-mails de login em português
 ```
 
+## Abrindo para amigos (beta)
+
+O app já atende várias famílias (cada uma com a sua casa, isoladas pela RLS). Para abrir um teste com amigos:
+
+**No código (já feito):**
+- marca configurável por variável;
+- código de convite do beta;
+- fuso horário por casa;
+- Política de Privacidade (`/privacidade`) e Termos de Uso (`/termos`), com aceite no login;
+- botão "Enviar sugestão ou problema" em Mais;
+- exportação dos dados.
+
+**Variáveis na Vercel** (Settings → Environment Variables; depois, Deployments → ⋯ → Redeploy):
+
+| Variável | Para que serve |
+|---|---|
+| `NEXT_PUBLIC_APP_NAME` / `NEXT_PUBLIC_APP_SHORT_NAME` | nome do app no título, no ícone do celular, no login e no texto dos convites |
+| `NEXT_PUBLIC_OWNER_NAME` | quem responde pelos dados (Política de Privacidade e Termos) |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | contato para pedidos sobre dados e sugestões |
+| `NEXT_PUBLIC_FEEDBACK_WHATSAPP` | opcional: o botão de sugestões abre o WhatsApp (só dígitos, `5571…`) |
+| `BETA_INVITE_CODES` | códigos separados por vírgula; sem eles, qualquer pessoa cria casa. Quem é convidado para uma casa nunca precisa de código |
+
+**Fora do código (você):**
+1. **E-mail:** troque o Gmail pessoal por um serviço transacional (Resend, Brevo, Amazon SES) com domínio próprio, e atualize o assunto/remetente dos templates no Supabase com o nome novo.
+2. **Domínio:** compre um (ex.: registro.br) e ligue na Vercel (Settings → Domains); atualize *Site URL* e *Redirect URLs* no Supabase.
+3. **Teste × produção:** crie a branch `main` como produção na Vercel e um segundo projeto Supabase para testes, para mudanças não chegarem direto aos amigos.
+4. **Textos legais:** as páginas são um rascunho baseado na LGPD; revise com um advogado antes de cobrar.
+5. **Planos pagos antes de cobrar:** a Vercel Hobby não permite uso comercial; o Supabase Pro traz backup diário.
+
 ## Versões e como voltar para uma fase anterior
 
 | Versão | Commit | Banco necessário |

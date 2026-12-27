@@ -3,18 +3,12 @@ import { cardsOf } from "@/lib/data/cards";
 import { getAppContext, memberName } from "@/lib/data/context";
 import { fetchAll, type Transaction } from "@/lib/data/month";
 import { type CsvColumn, toCsv } from "@/lib/domain/csv";
-import { formatDateBR, isISODate } from "@/lib/domain/dates";
+import { formatDateBR, isISODate, formatDateTimeBR } from "@/lib/domain/dates";
 import { formatDecimal } from "@/lib/domain/money";
 import { ACCOUNT_KINDS, frequencyDescription, paymentMethodLabel } from "@/lib/labels";
 
 const TIPOS = ["lancamentos", "recorrentes", "categorias", "contas"] as const;
 type Tipo = (typeof TIPOS)[number];
-
-const when = new Intl.DateTimeFormat("pt-BR", {
-  timeZone: "America/Bahia",
-  dateStyle: "short",
-  timeStyle: "short",
-});
 
 /**
  * Exporta os dados da casa em CSV (Excel/Planilhas em pt-BR).
@@ -96,7 +90,10 @@ export async function GET(request: NextRequest, ctxRoute: RouteContext<"/exporta
           header: "lançado por",
           value: (t) => (t.created_by ? memberName(ctx, t.created_by) : ""),
         },
-        { header: "lançado em", value: (t) => when.format(new Date(t.created_at)) },
+        {
+          header: "lançado em",
+          value: (t) => formatDateTimeBR(t.created_at, ctx.household.timezone),
+        },
       ];
       csv = toCsv(rows, columns);
       break;

@@ -2,15 +2,10 @@ import type { Metadata } from "next";
 import { ImportWizard } from "@/components/import-wizard";
 import { Card, PageHeader, SectionTitle } from "@/components/ui";
 import { UndoImportButton } from "@/components/undo-import-button";
+import { formatDateTimeBR } from "@/lib/domain/dates";
 import { getAppContext, memberName } from "@/lib/data/context";
 
 export const metadata: Metadata = { title: "Importar histórico" };
-
-const when = new Intl.DateTimeFormat("pt-BR", {
-  timeZone: "America/Bahia",
-  dateStyle: "short",
-  timeStyle: "short",
-});
 
 export default async function ImportPage() {
   const ctx = await getAppContext();
@@ -68,8 +63,8 @@ export default async function ImportPage() {
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{b.file_name}</span>
                   <span className="block text-xs text-muted">
-                    {when.format(new Date(b.created_at))} · {b.row_count} lançamentos ·{" "}
-                    {memberName(ctx, b.created_by)}
+                    {formatDateTimeBR(b.created_at, ctx.household.timezone)} · {b.row_count}{" "}
+                    lançamentos · {memberName(ctx, b.created_by)}
                   </span>
                 </span>
                 {b.undone_at ? (

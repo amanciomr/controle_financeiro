@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { signOut } from "@/app/actions/settings";
 import { Card, PageHeader } from "@/components/ui";
+import { APP_NAME, CONTACT_EMAIL, FEEDBACK_WHATSAPP } from "@/lib/brand";
 import { getAppContext } from "@/lib/data/context";
 
 export const metadata: Metadata = { title: "Mais" };
@@ -32,6 +33,13 @@ const LINKS = [
 
 export default async function MorePage() {
   const ctx = await getAppContext();
+  // Sugestões vão para o WhatsApp ou o e-mail do responsável, se configurados.
+  const message = `Sugestão/problema no ${APP_NAME} (${ctx.email}):\n\n`;
+  const feedbackHref = FEEDBACK_WHATSAPP
+    ? `https://wa.me/${FEEDBACK_WHATSAPP}?text=${encodeURIComponent(message)}`
+    : CONTACT_EMAIL
+      ? `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`Sugestão para o ${APP_NAME}`)}&body=${encodeURIComponent(message)}`
+      : null;
   return (
     <div className="space-y-4">
       <PageHeader title="Mais" />
@@ -49,12 +57,31 @@ export default async function MorePage() {
           </Link>
         ))}
       </Card>
+      {feedbackHref && (
+        <a
+          href={feedbackHref}
+          target={FEEDBACK_WHATSAPP ? "_blank" : undefined}
+          rel="noreferrer"
+          className="btn-ghost w-full"
+        >
+          💬 Enviar sugestão ou problema
+        </a>
+      )}
       <p className="px-1 text-xs text-muted">
         Para baixar seus dados em planilha, veja Configurações → Seus dados.
       </p>
       <form action={signOut}>
         <button className="btn-ghost w-full">Sair ({ctx.email})</button>
       </form>
+      <p className="text-center text-xs text-muted">
+        <Link href="/privacidade" className="underline">
+          Privacidade
+        </Link>{" "}
+        ·{" "}
+        <Link href="/termos" className="underline">
+          Termos de Uso
+        </Link>
+      </p>
     </div>
   );
 }
