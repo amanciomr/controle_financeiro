@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ForecastCard } from "@/components/forecast-card";
 import { MonthCharts } from "@/components/month-charts";
 import { PersonFilter } from "@/components/person-filter";
+import { BudgetsLink, CategoryBudgetList } from "@/components/category-budget-list";
 import { Card, cx, Money, SectionTitle } from "@/components/ui";
 import { cardsOf } from "@/lib/data/cards";
 import { getAppContext, memberName } from "@/lib/data/context";
@@ -11,6 +12,8 @@ import {
   ensureRecurrences,
   loadCashFlow,
   loadDailyTable,
+  categoryMap,
+  loadCategoryBudgets,
   loadExpenseHistory,
   loadMonth,
 } from "@/lib/data/month";
@@ -61,10 +64,11 @@ export default async function MonthPage(props: PageProps<"/mes/[mes]">) {
 
   const person = await getPersonFilter(ctx);
   const data = await loadMonth(ctx, mes, person);
-  const [rows, cash, history] = await Promise.all([
+  const [rows, cash, history, budgets] = await Promise.all([
     loadDailyTable(ctx, data),
     loadCashFlow(ctx, mes, person),
     loadExpenseHistory(ctx, mes, person),
+    loadCategoryBudgets(ctx, mes),
   ]);
   const { summary, forecast } = data;
   const filterLabel = personLabel(ctx, person);
@@ -188,6 +192,31 @@ export default async function MonthPage(props: PageProps<"/mes/[mes]">) {
       </Card>
 
       <ForecastCard summary={summary} forecast={forecast} />
+
+      <Card>
+        <SectionTitle
+          action={<BudgetsLink label={budgets.statuses.length ? "editar" : "definir"} />}
+        >
+          Orçamentos
+        </SectionTitle>
+        {budgets.statuses.length ? (
+          <>
+            <CategoryBudgetList
+              statuses={budgets.statuses}
+              categories={categoryMap(ctx)}
+              showProjection={summary.context.phase === "current"}
+            />
+            {person && (
+              <p className="mt-3 text-xs text-muted">Orçamentos consideram a casa toda.</p>
+            )}
+          </>
+        ) : (
+          <p className="text-sm text-muted">
+            Defina um limite mensal por categoria (ex.: Restaurantes R$ 600) e acompanhe aqui quanto
+            já foi usado.
+          </p>
+        )}
+      </Card>
 
       <Card>
         <SectionTitle>Caixa do mês</SectionTitle>

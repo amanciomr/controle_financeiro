@@ -17,7 +17,7 @@ describe("csvCell", () => {
   });
 
   it("neutraliza texto que a planilha executaria como fórmula", () => {
-    expect(csvCell("=HYPERLINK(\"x\")")).toBe("\"'=HYPERLINK(\"\"x\"\")\"");
+    expect(csvCell('=HYPERLINK("x")')).toBe('"\'=HYPERLINK(""x"")"');
     expect(csvCell("+55 71 9999")).toBe("'+55 71 9999");
     expect(csvCell("-desconto")).toBe("'-desconto");
     expect(csvCell("@usuario")).toBe("'@usuario");

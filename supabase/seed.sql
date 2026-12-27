@@ -54,6 +54,16 @@ begin
 
   select jsonb_object_agg(name, id) into cat from public.categories where household_id = hid;
 
+  -- Orçamentos de exemplo
+  update public.categories set monthly_budget = case name
+      when 'Alimentação/Mercado' then 180000
+      when 'Restaurantes' then 40000
+      when 'Lazer' then 30000
+      when 'Transporte/Combustível' then 60000
+    end
+   where household_id = hid
+     and name in ('Alimentação/Mercado', 'Restaurantes', 'Lazer', 'Transporte/Combustível');
+
   -- Recorrências -------------------------------------------------------------
   insert into public.recurrences (
     household_id, type, description, amount, is_estimate, category_id, payment_method,

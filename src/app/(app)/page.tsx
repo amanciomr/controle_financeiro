@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ConfirmPlanned } from "@/components/confirm-planned";
+import { BudgetsLink, CategoryBudgetList } from "@/components/category-budget-list";
 import { ForecastCard } from "@/components/forecast-card";
 import { PersonFilter } from "@/components/person-filter";
 import { TransactionRow } from "@/components/transaction-row";
@@ -7,7 +8,7 @@ import { Card, cx, Empty, Money, SectionTitle } from "@/components/ui";
 import { dueSoon, loadCardOverview } from "@/lib/data/cards";
 import { getAppContext } from "@/lib/data/context";
 import { getPersonFilter, matchesPerson, personLabel } from "@/lib/data/person";
-import { categoryMap, ensureRecurrences, loadMonth } from "@/lib/data/month";
+import { categoryMap, ensureRecurrences, loadCategoryBudgets, loadMonth } from "@/lib/data/month";
 import {
   addDays,
   addMonths,
@@ -26,7 +27,7 @@ export default async function TodayPage() {
   const person = await getPersonFilter(ctx);
   const until = addDays(ctx.today, 7);
 
-  const [data, awaitingAll, upcomingAll, recentAll, cards] = await Promise.all([
+  const [data, awaitingAll, upcomingAll, recentAll, cards, budgets] = await Promise.all([
     loadMonth(ctx, month, person),
     ctx.supabase
       .from("transactions")
@@ -54,7 +55,10 @@ export default async function TodayPage() {
       .order("created_at", { ascending: false })
       .limit(30),
     loadCardOverview(ctx, person),
+    loadCategoryBudgets(ctx, month),
   ]);
+  // Só os orçamentos que pedem atenção: perto do limite, estourados ou que vão estourar.
+  const budgetAlerts = budgets.statuses.filter((s) => s.level !== "ok" || s.willExceed);
   const mine = <T extends { person_user_id: string | null }>(rows: T[] | null) =>
     (rows ?? []).filter((t) => matchesPerson(t.person_user_id, person));
   const awaiting = { data: mine(awaitingAll.data) };
@@ -140,6 +144,19 @@ export default async function TodayPage() {
       <Link href={`/mes/${month}`} className="block">
         <ForecastCard summary={summary} forecast={forecast} />
       </Link>
+
+      {budgetAlerts.length > 0 && (
+        <Card>
+          <SectionTitle action={<BudgetsLink label="orçamentos" />}>
+            Atenção aos orçamentos
+          </SectionTitle>
+          <CategoryBudgetList
+            statuses={budgetAlerts}
+            categories={categories}
+            showProjection
+          />
+        </Card>
+      )}
 
       {awaiting.data.length > 0 && (
         <Card>

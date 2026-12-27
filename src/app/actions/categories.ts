@@ -75,3 +75,35 @@ export async function deleteCategory(
   revalidatePath("/", "layout");
   return ok({ archived: true });
 }
+
+const budgetsInput = z
+  .array(
+    z.object({
+      categoryId: id,
+      /** Centavos; null ou 0 remove o orçamento. */
+      budget: z.int().min(0, "O orçamento não pode ser negativo.").nullable(),
+    }),
+  )
+  .max(200);
+
+/** Salva o orçamento mensal de várias categorias de uma vez. */
+export async function saveBudgets(raw: z.input<typeof budgetsInput>): Promise<ActionResult> {
+  const parsed = budgetsInput.safeParse(raw);
+  if (!parsed.success) return validationError(parsed.error);
+  const ctx = await getAppContext();
+  for (const { categoryId, budget } of parsed.data) {
+    const category = ctx.categories.find((c) => c.id === categoryId);
+    if (!category || category.kind !== "expense" || category.parent_id) {
+      return fail("Orçamento só vale para categorias principais de despesa.");
+    }
+    const value = budget ? budget : null;
+    if (value === category.monthly_budget) continue;
+    const { error } = await ctx.supabase
+      .from("categories")
+      .update({ monthly_budget: value })
+      .eq("id", categoryId);
+    if (error) return dbError(error);
+  }
+  revalidatePath("/", "layout");
+  return ok();
+}

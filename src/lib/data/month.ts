@@ -3,9 +3,12 @@ import type { AccountOpening, CashMovement } from "@/lib/domain/balance";
 import {
   type BudgetEntry,
   dailyVariableAverage,
+  expenseBucket,
+  monthContext,
   type MonthSummary,
   summarizeMonth,
 } from "@/lib/domain/budget";
+import { categoryBudgets } from "@/lib/domain/category-budget";
 import { buildDailyTable, type DailyRow } from "@/lib/domain/daily-table";
 import {
   addMonths,
@@ -296,7 +299,9 @@ export async function loadExpenseHistory(
   const rows = await fetchAll((from, to) =>
     ctx.supabase
       .from("transactions")
-      .select("date, amount, category_id, person_user_id")
+      .select(
+        "date, amount, type, status, category_id, person_user_id, purchase_id, installment_number, recurrence_id",
+      )
       .eq("household_id", ctx.household.id)
       .eq("type", "expense")
       .neq("status", "skipped")
@@ -305,6 +310,7 @@ export async function loadExpenseHistory(
       .order("id")
       .range(from, to),
   );
+  const categories = categoryMap(ctx);
   const parentOf = new Map(ctx.categories.map((c) => [c.id, c.parent_id ?? c.id]));
   return rows
     .filter((r) => matchesPerson(r.person_user_id, person))
@@ -313,5 +319,40 @@ export async function loadExpenseHistory(
       amount: r.amount,
       categoryId: parentOf.get(r.category_id) ?? r.category_id,
       personUserId: r.person_user_id,
+      status: r.status === "planned" ? ("planned" as const) : ("done" as const),
+      committed: expenseBucket(toBudgetEntry(r, categories)) === "committed",
     }));
+}
+
+/**
+ * Orçamentos por categoria no mês (sempre da casa toda, mesmo com filtro
+ * por pessoa) e a média mensal de gasto de cada categoria nos 3 meses
+ * anteriores, para sugerir limites.
+ */
+export async function loadCategoryBudgets(ctx: AppContext, month: YearMonth) {
+  const history = await loadExpenseHistory(ctx, month);
+  const budgets = new Map(
+    ctx.categories
+      .filter((c) => c.kind === "expense" && !c.parent_id && c.monthly_budget)
+      .map((c) => [c.id, c.monthly_budget!]),
+  );
+  const current = history.filter((h) => h.date.startsWith(month));
+  const previous = new Set([1, 2, 3].map((k) => addMonths(month, -k)));
+  const averages = new Map<string, number>();
+  const used = new Map<string, number>();
+  for (const h of history) {
+    if (previous.has(h.date.slice(0, 7))) {
+      averages.set(h.categoryId, (averages.get(h.categoryId) ?? 0) + h.amount / 3);
+    }
+  }
+  for (const h of current) used.set(h.categoryId, (used.get(h.categoryId) ?? 0) + h.amount);
+  return {
+    statuses: categoryBudgets({
+      items: current,
+      budgets,
+      context: monthContext(month, ctx.today),
+    }),
+    averages: new Map([...averages].map(([k, v]) => [k, Math.round(v)])),
+    used,
+  };
 }
