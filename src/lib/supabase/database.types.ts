@@ -415,6 +415,51 @@ export type Database = {
         };
         Relationships: [];
       };
+      import_batches: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          created_category_ids: string[];
+          file_name: string;
+          household_id: string;
+          id: string;
+          row_count: number;
+          undone_at: string | null;
+          undone_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          created_category_ids?: string[];
+          file_name: string;
+          household_id: string;
+          id?: string;
+          row_count?: number;
+          undone_at?: string | null;
+          undone_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          created_category_ids?: string[];
+          file_name?: string;
+          household_id?: string;
+          id?: string;
+          row_count?: number;
+          undone_at?: string | null;
+          undone_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "import_batches_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       monthly_savings_goals: {
         Row: {
           created_at: string;
@@ -679,6 +724,13 @@ export type Database = {
             columns: ["household_id", "recurrence_id"];
             isOneToOne: false;
             referencedRelation: "recurrences";
+            referencedColumns: ["household_id", "id"];
+          },
+          {
+            foreignKeyName: "transactions_import_batch_fkey";
+            columns: ["household_id", "import_batch_id"];
+            isOneToOne: false;
+            referencedRelation: "import_batches";
             referencedColumns: ["household_id", "id"];
           },
           {
