@@ -121,7 +121,8 @@ export function toBudgetEntry(
     type: tx.type,
     status: tx.status,
     nature: categories.get(tx.category_id)?.nature ?? "variable",
-    installmentCarry: tx.purchase_id != null && (tx.installment_number ?? 1) >= 2,
+    // Parcela 2 em diante (do cartão ou importada de uma planilha) é comprometido.
+    installmentCarry: (tx.installment_number ?? 1) >= 2,
     recurring: tx.recurrence_id != null,
   };
 }

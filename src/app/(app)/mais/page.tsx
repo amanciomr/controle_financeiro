@@ -17,6 +17,12 @@ const LINKS = [
   { href: "/orcamentos", icon: "🎯", label: "Orçamentos", hint: "Limite mensal por categoria" },
   { href: "/categorias", icon: "🏷️", label: "Categorias", hint: "Fixas e variáveis" },
   {
+    href: "/importar",
+    icon: "📥",
+    label: "Importar histórico",
+    hint: "Trazer lançamentos de uma planilha",
+  },
+  {
     href: "/configuracoes",
     icon: "⚙️",
     label: "Configurações",
@@ -44,8 +50,7 @@ export default async function MorePage() {
         ))}
       </Card>
       <p className="px-1 text-xs text-muted">
-        Importação de histórico por planilha chega em breve. Para exportar seus dados, veja
-        Configurações → Seus dados.
+        Para baixar seus dados em planilha, veja Configurações → Seus dados.
       </p>
       <form action={signOut}>
         <button className="btn-ghost w-full">Sair ({ctx.email})</button>

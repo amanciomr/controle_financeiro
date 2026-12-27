@@ -23,7 +23,7 @@ export interface BudgetEntry {
   status: TxStatus;
   /** Natureza da categoria do lançamento. */
   nature: Nature;
-  /** Parcela ≥ 2 de compra no cartão: conta como comprometido do mês em que cai. */
+  /** Parcela ≥ 2 (compra no cartão ou importada): comprometido do mês em que cai. */
   installmentCarry?: boolean;
   /** Gerado por uma recorrência (fixos, parcelas, assinaturas): sempre comprometido. */
   recurring?: boolean;

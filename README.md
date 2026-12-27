@@ -4,7 +4,7 @@ App web (PWA) de controle financeiro do casal: **quanto ainda dá para gastar ho
 
 > **Fase 1** (MVP): login, casa com convite, categorias, lançamentos, recorrências, tela Hoje com meta diária dinâmica e tela Mês com tabela diária e rolling forecast.
 > **Fase 2**: cartões de crédito com faturas, compras parceladas, visões competência × caixa, gráficos e filtro por pessoa.
-> **Fase 3 (em andamento)**: exportação dos dados em CSV, orçamento mensal por categoria e meta de poupança por mês já estão prontos; importação do histórico por planilha vem a seguir.
+> **Fase 3**: exportação dos dados em CSV, orçamento mensal por categoria, meta de poupança por mês e importação do histórico por planilha.
 
 ## Stack
 
@@ -28,7 +28,8 @@ Toda a matemática fica em funções puras em [`src/lib/domain/`](src/lib/domain
 | `card.ts` | fatura de cada compra (fechamento/vencimento), parcelas, status e limite usado |
 | `charts.ts` | séries dos gráficos (acumulado, por dia, por categoria, por pessoa) |
 | `category-budget.ts` | orçamento por categoria: usado, previsto, projeção e nível (ok/aviso/estourado) |
-| `csv.ts` | geração de CSV para Excel/Planilhas em pt-BR, com proteção contra fórmulas |
+| `csv.ts` | leitura e geração de CSV para Excel/Planilhas em pt-BR, com proteção contra fórmulas |
+| `import.ts` | validação da importação linha a linha, categorias desconhecidas e duplicados |
 
 Definições usadas (mês corrente):
 
@@ -40,6 +41,7 @@ Definições usadas (mês corrente):
 - **Cartão de crédito**: a compra entra na fatura pela data de fechamento (compra no dia do fechamento vai para a seguinte). Na meta diária vale a **competência**: a 1ª parcela conta no dia da compra e as demais como comprometido nos meses seguintes. No saldo das contas vale o **caixa**: cada parcela sai no vencimento da sua fatura.
 - **Orçamento por categoria**: limite mensal nas categorias principais de despesa (subcategorias somam na principal). Conta o realizado e o previsto do mês, sempre da casa toda; avisa a partir de 80%. A projeção "no ritmo atual" só extrapola gastos variáveis já feitos; fixos e parcelas entram pelo valor conhecido.
 - **Meta de poupança**: a padrão da casa fica em Configurações (R$ ou % da receita prevista). Na tela Mês, "alterar" define uma meta só para aquele mês (ex.: dezembro com 13º) ou volta para a padrão.
+- **Importação de histórico** (Mais → Importar histórico): baixe a planilha modelo ou use um CSV exportado pelo app (no Excel/Planilhas, "salvar como CSV"; aceita `;` ou `,` e arquivos antigos do Excel). Obrigatórias: data, descrição e valor. Antes de gravar, o app mostra cada linha com erros (ficam de fora) e avisos, pede o destino das categorias que não existem (criar ou usar uma existente) e aponta lançamentos que já existem (mesma data, valor, tipo e descrição), que ficam de fora a menos que você marque. Compras com cartão cadastrado entram no vencimento da fatura; parcelas "3/10" contam como comprometido. Cada importação pode ser desfeita inteira, inclusive as categorias que ela criou. Até 5.000 linhas e 2 MB por arquivo.
 - **Exportação**: Configurações → Seus dados (lançamentos, recorrentes, categorias, contas) ou o atalho "⬇ CSV" na lista de lançamentos, que exporta o período filtrado. Arquivo com `;` e vírgula decimal, que o Excel em português abre direto.
 - **Forecast**: cenário A = ritmo médio dos dias já encerrados (nos 3 primeiros dias usa a média do mês anterior); cenário B = cumprindo a meta. Semáforo: 🟢 sobra ≥ meta de poupança, 🟡 entre zero e a meta, 🔴 negativo.
 
@@ -113,6 +115,7 @@ Cada fase pode trazer um arquivo novo em `supabase/migrations/`. Aplique só os 
 | `20261019000002_rls_and_rpcs.sql` | 1 |
 | `20261021000001_cards.sql` | 2 (cartões) |
 | `20261227000001_monthly_savings_goals.sql` | 3 (meta de poupança por mês) |
+| `20261228000001_import_batches.sql` | 3 (importação de histórico) |
 
 ### 2. Deploy na Vercel
 
@@ -141,7 +144,7 @@ Cada fase pode trazer um arquivo novo em `supabase/migrations/`. Aplique só os 
 - Entrar numa casa só acontece por funções `security definer` (`create_household`, `accept_invite`). O convite exige o token **e** o mesmo e-mail do convidado.
 - FKs compostas `(household_id, id)` impedem que um lançamento aponte para categoria ou conta de outra casa.
 - Triggers registram quem criou e quem editou por último cada registro.
-- [`supabase/tests/rls.test.sql`](supabase/tests/rls.test.sql) tem 35 testes: um usuário de outra casa não lê, não insere, não altera, não exclui e não se adiciona como membro. [`cards.test.sql`](supabase/tests/cards.test.sql) cobre as compras no cartão (14 testes) e [`monthly_goals.test.sql`](supabase/tests/monthly_goals.test.sql) a meta por mês (7 testes).
+- [`supabase/tests/rls.test.sql`](supabase/tests/rls.test.sql) tem 35 testes: um usuário de outra casa não lê, não insere, não altera, não exclui e não se adiciona como membro. [`cards.test.sql`](supabase/tests/cards.test.sql) cobre as compras no cartão (14 testes) [`monthly_goals.test.sql`](supabase/tests/monthly_goals.test.sql) a meta por mês (7 testes) e [`import_batches.test.sql`](supabase/tests/import_batches.test.sql) os lotes de importação (7 testes).
 
 ## Estrutura
 

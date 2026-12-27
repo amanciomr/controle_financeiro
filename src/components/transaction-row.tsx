@@ -59,6 +59,7 @@ export function TransactionRow({
         <span className="block truncate font-medium">{tx.description}</span>
         <span className="block truncate text-xs text-muted">
           {tx.recurrence_id && <span title="Recorrente">🔁 </span>}
+          {tx.import_batch_id && <span title="Importado de planilha">📥 </span>}
           {tx.status === "planned" && !hideStatus && (
             <span className="font-semibold text-warn">previsto · </span>
           )}
