@@ -4,7 +4,7 @@ App web (PWA) de controle financeiro do casal: **quanto ainda dá para gastar ho
 
 > **Fase 1** (MVP): login, casa com convite, categorias, lançamentos, recorrências, tela Hoje com meta diária dinâmica e tela Mês com tabela diária e rolling forecast.
 > **Fase 2**: cartões de crédito com faturas, compras parceladas, visões competência × caixa, gráficos e filtro por pessoa.
-> Fase 3 (orçamento por categoria, importação/exportação) está planejada em [`docs/PROPOSTA.md`](docs/PROPOSTA.md).
+> **Fase 3 (em andamento)**: exportação dos dados em CSV e orçamento mensal por categoria já estão prontos; importação do histórico por planilha vem a seguir.
 
 ## Stack
 
@@ -27,6 +27,8 @@ Toda a matemática fica em funções puras em [`src/lib/domain/`](src/lib/domain
 | `daily-table.ts` / `balance.ts` | tabela dia a dia e saldo projetado das contas |
 | `card.ts` | fatura de cada compra (fechamento/vencimento), parcelas, status e limite usado |
 | `charts.ts` | séries dos gráficos (acumulado, por dia, por categoria, por pessoa) |
+| `category-budget.ts` | orçamento por categoria: usado, previsto, projeção e nível (ok/aviso/estourado) |
+| `csv.ts` | geração de CSV para Excel/Planilhas em pt-BR, com proteção contra fórmulas |
 
 Definições usadas (mês corrente):
 
@@ -36,6 +38,8 @@ Definições usadas (mês corrente):
 - **Pode gastar hoje** = meta de hoje − gasto variável de hoje.
 - **Recorrências** (fixos, parcelas, assinaturas) contam sempre como comprometido, mesmo em categoria variável.
 - **Cartão de crédito**: a compra entra na fatura pela data de fechamento (compra no dia do fechamento vai para a seguinte). Na meta diária vale a **competência**: a 1ª parcela conta no dia da compra e as demais como comprometido nos meses seguintes. No saldo das contas vale o **caixa**: cada parcela sai no vencimento da sua fatura.
+- **Orçamento por categoria**: limite mensal nas categorias principais de despesa (subcategorias somam na principal). Conta o realizado e o previsto do mês, sempre da casa toda; avisa a partir de 80%. A projeção "no ritmo atual" só extrapola gastos variáveis já feitos; fixos e parcelas entram pelo valor conhecido.
+- **Exportação**: Configurações → Seus dados (lançamentos, recorrentes, categorias, contas) ou o atalho "⬇ CSV" na lista de lançamentos, que exporta o período filtrado. Arquivo com `;` e vírgula decimal, que o Excel em português abre direto.
 - **Forecast**: cenário A = ritmo médio dos dias já encerrados (nos 3 primeiros dias usa a média do mês anterior); cenário B = cumprindo a meta. Semáforo: 🟢 sobra ≥ meta de poupança, 🟡 entre zero e a meta, 🔴 negativo.
 
 ## Rodando localmente
