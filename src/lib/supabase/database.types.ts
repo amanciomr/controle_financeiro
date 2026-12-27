@@ -415,6 +415,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      monthly_savings_goals: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          household_id: string;
+          month: string;
+          savings_goal_mode: Database["public"]["Enums"]["savings_goal_mode"];
+          savings_goal_value: number;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          household_id: string;
+          month: string;
+          savings_goal_mode: Database["public"]["Enums"]["savings_goal_mode"];
+          savings_goal_value: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          household_id?: string;
+          month?: string;
+          savings_goal_mode?: Database["public"]["Enums"]["savings_goal_mode"];
+          savings_goal_value?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "monthly_savings_goals_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       recurrences: {
         Row: {
           account_id: string | null;
